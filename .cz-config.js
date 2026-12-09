@@ -1,0 +1,26 @@
+module.exports = {
+  types: [
+    { value: 'feat', name: '✨ feat: 새로운 기능 추가' },
+    { value: 'fix', name: '🐛 fix: 버그 수정' },
+    { value: 'docs', name: '📄 docs: 문서 수정' },
+    { value: 'style', name: '😎 style: 동작 변경 없는 코드 포맷 수정' },
+    { value: 'refactor', name: '🔨 refactor: 기능 변경 없는 리팩터링' },
+    { value: 'perf', name: '⚡ perf: 성능 개선' },
+    { value: 'test', name: '✅ test: 테스트 추가 및 수정' },
+    { value: 'build', name: '⬇️ build: 빌드 및 의존성 변경' },
+    { value: 'ci', name: '🔗 ci: CI 설정 변경' },
+    { value: 'chore', name: '⚙️ chore: 기타 유지보수 작업' },
+    { value: 'revert', name: '◀️ revert: 이전 커밋 되돌리기' },
+  ],
+  allowCustomScopes: true,
+  allowBreakingChanges: ['feat', 'fix', 'refactor', 'perf', 'build'],
+  subjectLimit: 72,
+  skipQuestions:['footer'],
+  messages: {
+    type: '변경 유형을 선택하세요:',
+    customScope: '변경 범위를 입력하세요 (예: auth, member / 생략: Enter):',
+    subject: '변경 내용을 72자 이내로 작성하세요:\n',
+    body: '상세 내용을 입력하세요 (선택 / 줄바꿈: |):\n',
+    confirmCommit: '위 내용으로 커밋하시겠습니까?',
+  },
+};
