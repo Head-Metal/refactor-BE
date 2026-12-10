@@ -7,82 +7,63 @@ on:
 
 permissions:
   actions: read
-  contents: read
   pull-requests: write
-
-concurrency:
-  group: coverage-comment-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: false
 
 jobs:
   comment:
-    if: >-
-      github.event.workflow_run.event == 'pull_request' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.repository.full_name == github.repository
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Verify source workflow and PR
-        id: pr
+      - name: Find coverage for this attempt
+        id: coverage
         uses: actions/github-script@v9
         with:
           script: |
             const run = context.payload.workflow_run;
-            const { data: workflow } = await github.rest.actions.getWorkflow({
-              ...context.repo,
-              workflow_id: run.workflow_id,
+            const name = `coverage-${run.run_attempt}`;
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              ...context.repo, run_id: run.id, name
             });
-            if (workflow.path !== '.github/workflows/test_coverage.yml') {
-              throw new Error('Unexpected source workflow');
-            }
-            const candidates = await github.paginate(github.rest.pulls.list, {
-              ...context.repo,
-              state: 'open',
-              head: `${run.head_repository.owner.login}:${run.head_branch}`,
-              per_page: 100,
-            });
-            const matches = candidates.filter(pr =>
-              pr.head.repo?.id === run.head_repository.id &&
-              pr.head.ref === run.head_branch &&
-              pr.head.sha === run.head_sha &&
-              pr.base.repo.full_name === `${context.repo.owner}/${context.repo.repo}` &&
-              ['main', 'develop'].includes(pr.base.ref)
-            );
-            if (matches.length !== 1) {
-              core.info('No unique current PR; skipping closed or outdated coverage.');
-              return;
-            }
-            const pr = matches[0];
-            
-            const fs = require('node:fs');
-            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-            event.workflow_run.pull_requests = [{
-              number: pr.number,
-              base: { sha: pr.base.sha },
-              head: { sha: pr.head.sha },
-            }];
-            fs.writeFileSync(process.env.GITHUB_EVENT_PATH, JSON.stringify(event));
-            core.setOutput('number', pr.number);
+            if (data.artifacts.some(artifact => !artifact.expired)) core.setOutput('name', name);
 
-      - name: Download coverage from completed test run
-        if: steps.pr.outputs.number != ''
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
+        if: steps.coverage.outputs.name != ''
         with:
-          name: jacoco-report-${{ github.event.workflow_run.run_attempt }}
-          path: ${{ runner.temp }}/jacoco-report
+          name: ${{ steps.coverage.outputs.name }}
+          path: ${{ runner.temp }}/coverage
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Comment coverage on PR
-        if: steps.pr.outputs.number != ''
-        uses: madrapps/jacoco-report@v1.8.0
+      - name: Verify PR and format coverage
+        id: pr
+        if: steps.coverage.outputs.name != ''
+        uses: actions/github-script@v9
         with:
-          paths: ${{ runner.temp }}/jacoco-report/jacocoTestReport.xml
-          token: ${{ secrets.GITHUB_TOKEN }}
-          pr-number: ${{ steps.pr.outputs.number }}
-          title: JaCoCo Coverage
-          update-comment: true
-          min-coverage-overall: 0
-          min-coverage-changed-files: 0
-          continue-on-error: false
+          script: |
+            const fs = require('node:fs');
+            const { number, covered, missed } = JSON.parse(
+              fs.readFileSync(`${process.env.RUNNER_TEMP}/coverage/coverage.json`, 'utf8')
+            );
+            if (!Number.isSafeInteger(number) || number < 1 ||
+                ![covered, missed, covered + missed].every(value => Number.isSafeInteger(value) && value >= 0)) {
+              throw new Error('Invalid coverage summary');
+            }
+
+            const run = context.payload.workflow_run;
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.state !== 'open' || !['main', 'develop'].includes(pr.base.ref) ||
+                !run.head_repository || pr.head.repo?.id !== run.head_repository.id ||
+                pr.head.ref !== run.head_branch || pr.head.sha !== run.head_sha) return;
+
+            const total = covered + missed;
+            const coverage = total ? `${(100 * covered / total).toFixed(2)}% (${covered}/${total})` : 'N/A';
+            core.setOutput('number', number);
+            core.setOutput('body', `## JaCoCo Coverage\n\nInstruction coverage: ${coverage}\n\nCommit: ${run.head_sha}`);
+
+      - name: Post coverage comment
+        if: steps.pr.outputs.number != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          number: ${{ steps.pr.outputs.number }}
+          header: jacoco-coverage
+          message: ${{ steps.pr.outputs.body }}
