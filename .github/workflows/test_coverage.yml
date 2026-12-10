@@ -16,31 +16,31 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Check for src changes
+      - name: Check for source or build changes
         id: changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src/)
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src/ build.gradle)
           if [[ -n "$changed" ]]; then
-            echo 'src=true' >> "$GITHUB_OUTPUT"
+            echo 'run_tests=true' >> "$GITHUB_OUTPUT"
           else
-            echo 'No src/ changes. Skipping tests.'
+            echo 'No changes to src/ or build.gradle. Skipping tests.'
           fi
 
       - uses: actions/setup-java@v6
-        if: steps.changes.outputs.src == 'true'
+        if: steps.changes.outputs.run_tests == 'true'
         with:
           java-version: '21'
           distribution: temurin
 
       - name: Run JUnit and generate JaCoCo coverage
-        if: steps.changes.outputs.src == 'true'
+        if: steps.changes.outputs.run_tests == 'true'
         run: bash ./gradlew test jacocoTestReport
 
       - name: Prepare coverage summary
-        if: steps.changes.outputs.src == 'true'
+        if: steps.changes.outputs.run_tests == 'true'
         shell: python
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -59,7 +59,7 @@ jobs:
           }), encoding='utf-8')
 
       - uses: actions/upload-artifact@v7
-        if: steps.changes.outputs.src == 'true'
+        if: steps.changes.outputs.run_tests == 'true'
         with:
           name: coverage-${{ github.run_attempt }}
           path: coverage.json
