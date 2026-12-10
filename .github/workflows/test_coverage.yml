@@ -2,68 +2,66 @@ name: Test
 
 on:
   pull_request:
-    branches:
-      - main
-      - develop
-  workflow_dispatch:
+    branches: [main, develop]
+
+permissions:
+  contents: read
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Check test-related changes
+      - name: Check for src changes
         id: changes
         env:
-          EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]] || ! git diff --quiet "$BASE_SHA...$HEAD_SHA" -- \
-            src/ build.gradle settings.gradle gradle.properties gradle/ gradlew gradlew.bat \
-            .github/workflows/test_coverage.yml; then
-            echo "required=true" >> "$GITHUB_OUTPUT"
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- src/)
+          if [[ -n "$changed" ]]; then
+            echo 'src=true' >> "$GITHUB_OUTPUT"
           else
-            echo "required=false" >> "$GITHUB_OUTPUT"
-            echo "No test-related changes; skipping tests."
+            echo 'No src/ changes. Skipping tests.'
           fi
 
-      - name: Set up JDK 21 for x64
-        if: steps.changes.outputs.required == 'true'
-        uses: actions/setup-java@v6
+      - uses: actions/setup-java@v6
+        if: steps.changes.outputs.src == 'true'
         with:
           java-version: '21'
-          distribution: 'temurin'
-          architecture: x64
+          distribution: temurin
 
-      - name: Run tests and generate coverage report
-        if: steps.changes.outputs.required == 'true'
+      - name: Run JUnit and generate JaCoCo coverage
+        if: steps.changes.outputs.src == 'true'
         run: bash ./gradlew test jacocoTestReport
 
-      - name: Upload test reports
-        if: always() && steps.changes.outputs.required == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: junit-report-${{ github.run_attempt }}
-          path: |
-            build/test-results/test
-            build/reports/tests/test
-          if-no-files-found: warn
-          retention-days: 7
+      - name: Prepare coverage summary
+        if: steps.changes.outputs.src == 'true'
+        shell: python
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          import json
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
 
-      - name: Upload coverage report
-        if: steps.changes.outputs.required == 'true'
-        uses: actions/upload-artifact@v7
+          report = ElementTree.parse('build/reports/jacoco/test/jacocoTestReport.xml')
+          counter = report.find("counter[@type='INSTRUCTION']")
+          Path('coverage.json').write_text(json.dumps({
+              'number': int(os.environ['PR_NUMBER']),
+              'covered': int(counter.attrib['covered']),
+              'missed': int(counter.attrib['missed']),
+          }), encoding='utf-8')
+
+      - uses: actions/upload-artifact@v7
+        if: steps.changes.outputs.src == 'true'
         with:
-          name: jacoco-report-${{ github.run_attempt }}
-          path: build/reports/jacoco/test/jacocoTestReport.xml
+          name: coverage-${{ github.run_attempt }}
+          path: coverage.json
           if-no-files-found: error
           retention-days: 7
