@@ -3,6 +3,7 @@ name: Branch Guard
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited]
 
 jobs:
   check-source-branch:
