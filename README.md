@@ -62,9 +62,17 @@ java -jar build/libs/headware-0.0.1-SNAPSHOT.jar
 
 ## Docker
 
+### Docker CLI
+
 ```bash
 docker build -t headmetal .
 docker run -d --name headmetal-be -p 8080:8080 headmetal
+```
+
+### Docker Compose
+
+```bash
+docker compose up -d --build
 ```
 
 ## Commit
