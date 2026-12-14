@@ -62,16 +62,16 @@ java -jar build/libs/headware-0.0.1-SNAPSHOT.jar
 
 ## Java 코드 포맷
 
-Java 코드는 `google-java-format`의 Google 스타일을 사용합니다. Gradle이 `build.gradle`에 지정한 포맷터 버전을 내려받습니다.
+Spotless는 `build.gradle`에 지정한 `google-java-format` 버전으로 Java 코드에 Google 스타일을 적용합니다.
 
 | 작업 | Windows PowerShell | macOS / Linux |
 | --- | --- | --- |
-| 포맷 적용 | `./gradlew.bat formatJava` | `./gradlew formatJava` |
-| 포맷 검사 | `./gradlew.bat checkJavaFormat` | `./gradlew checkJavaFormat` |
+| 포맷 적용 | `./gradlew.bat spotlessApply` | `bash ./gradlew spotlessApply` |
+| 포맷 검사 | `./gradlew.bat spotlessCheck` | `bash ./gradlew spotlessCheck` |
 
-`checkJavaFormat`은 포맷이 다른 파일 경로를 출력하고 실패합니다. 프로젝트에서 사용할 포맷 결과는 Gradle 명령으로 확인하세요.
+`spotlessCheck`는 포맷이 다른 파일을 출력하고 실패합니다. Gradle의 `check`와 `build`에도 포맷 검사가 포함됩니다.
 
-IntelliJ IDEA에서 저장 시 자동 포맷을 쓰려면 `Settings → Plugins`에서 `google-java-format`을 설치하고, 프로젝트의 `google-java-format Settings`에서 **Enable google-java-format**을 켭니다. 스타일은 **Google**을 선택합니다. `Settings → Tools → Actions on Save`에서 **Reformat code**를 켜고 대상 파일 유형으로 Java를 선택합니다. IDE 플러그인의 포맷 결과가 Gradle과 다르면 `formatJava`를 실행합니다. [플러그인 설치 및 JVM 설정](https://github.com/google/google-java-format#intellij-android-studio-and-other-jetbrains-ides)
+IntelliJ IDEA에서 저장 시 자동 포맷을 쓰려면 `Settings → Plugins`에서 `google-java-format`을 설치하고, 프로젝트의 `google-java-format Settings`에서 **Enable google-java-format**을 켭니다. 스타일은 **Google**을 선택합니다. `Settings → Tools → Actions on Save`에서 **Reformat code**를 켜고 대상 파일 유형으로 Java를 선택합니다. IDE 플러그인의 포맷 결과가 Gradle과 다르면 `spotlessApply`를 실행합니다. [플러그인 설치 및 JVM 설정](https://github.com/google/google-java-format#intellij-android-studio-and-other-jetbrains-ides)
 
 ## Docker
 
