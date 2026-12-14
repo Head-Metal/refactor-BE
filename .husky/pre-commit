@@ -1,0 +1,11 @@
+bash ./gradlew spotlessJavaCheck || {
+  status=$?
+  printf '%s\n' 'Spotless Java 포맷 검사에 실패했습니다.' >&2
+  exit "$status"
+}
+
+bash ./gradlew checkstyleMain checkstyleTest || {
+  status=$?
+  printf '%s\n' 'Checkstyle Java 코딩 규칙 검사에 실패했습니다.' >&2
+  exit "$status"
+}
