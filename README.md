@@ -73,6 +73,16 @@ Spotless는 `build.gradle`에 지정한 `google-java-format` 버전으로 Java �
 
 IntelliJ IDEA에서 저장 시 자동 포맷을 쓰려면 `Settings → Plugins`에서 `google-java-format`을 설치하고, 프로젝트의 `google-java-format Settings`에서 **Enable google-java-format**을 켭니다. 스타일은 **Google**을 선택합니다. `Settings → Tools → Actions on Save`에서 **Reformat code**를 켜고 대상 파일 유형으로 Java를 선택합니다. IDE 플러그인의 포맷 결과가 Gradle과 다르면 `spotlessApply`를 실행합니다. [플러그인 설치 및 JVM 설정](https://github.com/google/google-java-format#intellij-android-studio-and-other-jetbrains-ides)
 
+## Java 코딩 규칙 검사
+
+Checkstyle은 `config/checkstyle/checkstyle.xml`의 규칙에 따라 와일드카드 import와 타입·메서드 이름을 검사합니다.
+
+| 작업 | Windows PowerShell | macOS / Linux |
+| --- | --- | --- |
+| 메인·테스트 코드 검사 | `./gradlew.bat checkstyleMain checkstyleTest` | `bash ./gradlew checkstyleMain checkstyleTest` |
+
+Gradle의 `check`와 `build`, 그리고 `main`·`develop` 대상 PR의 Checkstyle 워크플로에서도 실행됩니다.
+
 ## Docker
 
 ### Docker CLI
