@@ -18,7 +18,14 @@ repositories {
 	mavenCentral()
 }
 
+configurations {
+	googleJavaFormat {
+		canBeConsumed = false
+	}
+}
+
 dependencies {
+	googleJavaFormat 'com.google.googlejavaformat:google-java-format:1.29.0:all-deps@jar'
 //	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 	compileOnly 'org.projectlombok:lombok'
@@ -28,6 +35,29 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+def javaSources = fileTree('src') { include '**/java/**/*.java' }
+def formatterJava = javaToolchains.launcherFor(java.toolchain)
+
+tasks.register('formatJava', Exec) {
+	group = 'formatting'
+	description = 'Formats Java sources using google-java-format.'
+	commandLine formatterJava.get().executablePath.asFile, '-jar'
+	doFirst {
+		args configurations.googleJavaFormat.singleFile, '--replace'
+		args javaSources.files
+	}
+}
+
+tasks.register('checkJavaFormat', Exec) {
+	group = 'verification'
+	description = 'Checks Java source formatting using google-java-format.'
+	commandLine formatterJava.get().executablePath.asFile, '-jar'
+	doFirst {
+		args configurations.googleJavaFormat.singleFile, '--dry-run', '--set-exit-if-changed'
+		args javaSources.files
+	}
 }
 
 tasks.named('test') {
