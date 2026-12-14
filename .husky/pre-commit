@@ -1,0 +1,5 @@
+bash ./gradlew spotlessJavaCheck || {
+  status=$?
+  printf '%s\n' 'spotless 포맷팅에 부합하지 않는 코드 형식' >&2
+  exit "$status"
+}

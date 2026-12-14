@@ -1,3 +1,5 @@
 /gradlew text eol=lf
+/.husky/commit-msg text eol=lf
+/.husky/pre-commit text eol=lf
 *.bat text eol=crlf
 *.jar binary
