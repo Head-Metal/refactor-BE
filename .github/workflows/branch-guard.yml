@@ -2,12 +2,13 @@ name: Branch Guard
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     types: [opened, synchronize, reopened, edited]
 
 jobs:
   check-source-branch:
     name: develop / hotfix → main 브랜치 검증
+    if: github.base_ref == 'main'
     runs-on: ubuntu-latest
     steps:
       - name: Verify PR source branch
@@ -21,3 +22,20 @@ jobs:
           fi
 
           echo "✅ 허용된 브랜치 → main PR 확인 완료"
+
+  check-develop-source-branch:
+    name: develop 대상 PR 브랜치 검증
+    if: github.base_ref == 'develop'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify PR source branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ ! "$HEAD_REF" =~ ^(chore|feat|fix|docs|refactor|dependabot|hotfix|test|perf)/.+$ ]]; then
+            echo "❌ develop 대상 PR은 chore/, feat/, fix/, docs/, refactor/, dependabot/, hotfix/, test/, perf/로 시작하는 브랜치만 허용합니다."
+            echo "현재 소스 브랜치: $HEAD_REF"
+            exit 1
+          fi
+
+          echo "✅ 허용된 브랜치 → develop PR 확인 완료"
