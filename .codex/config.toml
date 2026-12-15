@@ -1,0 +1,7 @@
+[mcp_servers.erdcloud]
+url = "https://www.erdcloud.com/mcp"
+
+[mcp_servers.figwright]
+command = "npx"
+args = ["-y", "@figwright/mcp@latest"]
+startup_timeout_sec = 60

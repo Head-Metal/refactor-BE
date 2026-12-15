@@ -98,6 +98,20 @@ docker run -d --name headmetal-be -p 8080:8080 headmetal
 docker compose up -d --build
 ```
 
+## Codex
+
+### Skills
+
+- **`$pr`**은 `upstream/develop`을 대상으로 GitHub PR 초안을 작성합니다. 초안을 승인하면 브랜치를 푸시하고 PR을 생성합니다.
+- **`$issue`**는 저장소 템플릿에 맞춰 GitHub 이슈 초안을 작성합니다. 초안을 승인하면 이슈를 게시합니다.
+
+### MCP
+
+Codex에서 이 저장소를 신뢰 프로젝트로 열면 `.codex/config.toml`을 읽습니다. 새 세션에서 `/mcp`로 `erdcloud`와 `figwright`를 확인합니다.
+
+- **ERDCloud**는 MCP 설정에서 인증을 요청하면 본인 ERDCloud 계정으로 연결합니다. [ERDCloud](https://www.erdcloud.com/)
+- **Figwright**는 Node.js 20.19+ 또는 22.12+가 필요합니다. Figma 데스크톱에서 [Figwright 플러그인](https://github.com/awdr74100/figwright#setup)을 가져와 대상 파일에서 `Plugins → Development → Figwright`로 실행한 뒤 `ping`으로 연결을 확인합니다.
+
 ## Commit
 
 ### Conversation Commit
